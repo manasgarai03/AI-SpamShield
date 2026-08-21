@@ -1,0 +1,111 @@
+<h1 align="center">📧 AI SpamShield</h1>
+
+<p align="center">
+  <em>AI-powered Spam Email Detection using LSTM Deep Learning</em>
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Framework-Flask-black?style=for-the-badge&logo=flask&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Deep%20Learning-TensorFlow%20%2F%20Keras-FF6F00?style=for-the-badge&logo=tensorflow&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Model-LSTM-9C27B0?style=for-the-badge&logo=python&logoColor=white"/>
+  <img src="https://img.shields.io/badge/Python-3.x-3776AB?style=for-the-badge&logo=python&logoColor=white"/>
+</p>
+
+---
+
+## 🧠 Overview
+
+**AI SpamShield** is a web-based email classification application that uses
+Natural Language Processing (NLP) and a **Long Short-Term Memory (LSTM)**
+deep learning model to classify email messages as **Spam** or **Ham
+(Legitimate)**.
+
+The application is built using **Python, Flask, TensorFlow/Keras and
+Pandas** and provides a simple interface for testing emails and retraining
+the model with a custom CSV dataset.
+
+---
+
+## ✨ Key Features
+
+- 🤖 **LSTM Deep Learning Model**  
+  Classifies email messages as Spam or Ham using a Keras LSTM model.
+
+- 📂 **Custom Dataset Upload**  
+  Upload a CSV dataset containing email text and spam/ham labels.
+
+- 🔄 **Model Retraining**  
+  Automatically retrains the model when a new dataset is uploaded.
+
+- 📊 **Prediction Confidence**  
+  Displays the predicted class along with the model confidence score.
+
+- ⚡ **Quick Test Examples**  
+  Built-in Spam and Ham examples for quickly testing the application.
+
+- 🔍 **Automatic Column Detection**  
+  Detects common text and label column names automatically.
+
+- 💾 **Trained Model Download**  
+  Allows the trained Keras model to be downloaded.
+
+- 🎨 **Modern User Interface**  
+  Glassmorphism-style interface with responsive design and interactive
+  components.
+
+---
+
+## 🧩 Tech Stack
+
+| Category | Technology |
+|----------|------------|
+| Frontend | HTML5, CSS3, JavaScript |
+| Backend | Python, Flask |
+| Deep Learning | TensorFlow, Keras |
+| Machine Learning | scikit-learn |
+| NLP | Keras Tokenizer |
+| Data Processing | Pandas, NumPy |
+| Model | LSTM |
+| Version Control | Git, GitHub |
+| Development Tool | VS Code |
+
+---
+
+## ⚙️ How It Works
+
+The application follows these main steps:
+
+1. Loads the email dataset from a CSV file.
+2. Automatically detects the text and label columns.
+3. Cleans the email text and converts it to lowercase.
+4. Tokenizes the email messages into numerical sequences.
+5. Pads the sequences to a fixed length.
+6. Trains an LSTM-based neural network.
+7. Saves the trained model and tokenizer.
+8. Accepts new email text from the user.
+9. Processes the email using the same tokenizer.
+10. Predicts whether the email is **Spam** or **Ham**.
+11. Displays the prediction and confidence score.
+
+---
+
+## 🏗️ Model Architecture
+
+```text
+Email Text
+    ↓
+Text Cleaning
+    ↓
+Keras Tokenizer
+    ↓
+Sequence Padding
+    ↓
+Embedding Layer
+    ↓
+LSTM Layer
+    ↓
+Dense Layer
+    ↓
+Sigmoid Activation
+    ↓
+Spam / Ham Prediction

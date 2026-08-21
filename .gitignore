@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Environment
+.env
+.venv/
+venv/
+ENV/
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# IDE files
+.vscode/
+.idea/
+
+# Data and models
+*.h5
+*.pkl
+*.joblib
+uploads/*.csv
+uploads/*.pkl
+
+# macOS
+.DS_Store
+
+# Logs
+*.log
+
+# Python bytecode
+*.pyc

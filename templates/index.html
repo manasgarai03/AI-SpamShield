@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>AI SpamShield | Intelligent Email Detection</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='style.css') }}"
+    >
+</head>
+
+<body>
+
+    <div class="hero">
+
+        <div class="glass-card">
+
+            <!-- ================= HEADER ================= -->
+
+            <header class="main-header">
+
+                <h1>AI SpamShield</h1>
+
+                <p class="subtitle">
+                    Intelligent Email Spam Detection using
+                    <strong>LSTM Deep Learning</strong>
+                </p>
+
+                <p class="description">
+                    Analyze email messages and identify whether they are
+                    <strong>Spam</strong> or <strong>Ham</strong>
+                    using an AI-powered text classification model.
+                </p>
+
+            </header>
+
+
+            <!-- ================= FLASH MESSAGES ================= -->
+
+            {% with messages = get_flashed_messages() %}
+
+                {% if messages %}
+
+                    <div class="flash-messages">
+
+                        {% for msg in messages %}
+
+                            <div class="flash">
+                                {{ msg }}
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% endif %}
+
+            {% endwith %}
+
+
+
+            <!-- ================= DATASET SECTION ================= -->
+
+            <section class="panel">
+
+                <h2>📊 Dataset & Model Training</h2>
+
+                <p class="section-description">
+                    Upload a CSV dataset containing email text and
+                    spam/ham labels to retrain the classification model.
+                </p>
+
+                <form
+                    action="{{ url_for('upload_dataset') }}"
+                    method="post"
+                    enctype="multipart/form-data"
+                >
+
+                    <div class="file-upload">
+
+                        <input
+                            type="file"
+                            name="dataset"
+                            accept=".csv"
+                        >
+
+                    </div>
+
+
+                    <button type="submit">
+                        Upload & Retrain Model
+                    </button>
+
+                </form>
+
+
+                <p class="note">
+                    Supported format: CSV with text and label columns.
+                    Example labels: spam, ham.
+                </p>
+
+            </section>
+
+
+
+            <!-- ================= EMAIL PREDICTION ================= -->
+
+            <section class="panel">
+
+                <h2>📧 Analyze Email</h2>
+
+                <p class="section-description">
+                    Paste an email message below and let the AI model
+                    determine whether it is spam or legitimate.
+                </p>
+
+
+                <form
+                    action="{{ url_for('predict') }}"
+                    method="post"
+                >
+
+                    <textarea
+                        id="email_text"
+                        name="email_text"
+                        rows="7"
+                        placeholder="Paste email text here..."
+                    ></textarea>
+
+
+                    <!-- SAMPLE BUTTONS -->
+
+                    <div class="sample-buttons">
+
+                        <button
+                            type="button"
+                            class="sample-button"
+                            onclick="fillSample('spam')"
+                        >
+                            🚨 Try Spam Example
+                        </button>
+
+
+                        <button
+                            type="button"
+                            class="sample-button"
+                            onclick="fillSample('ham')"
+                        >
+                            ✅ Try Ham Example
+                        </button>
+
+                    </div>
+
+
+                    <!-- ANALYZE BUTTON -->
+
+                    <button type="submit">
+                        🔍 Analyze Email
+                    </button>
+
+                </form>
+
+            </section>
+
+
+
+            <!-- ================= PREDICTION RESULT ================= -->
+
+            {% if prediction %}
+
+            <section class="result-panel">
+
+                <h2>🔍 Analysis Result</h2>
+
+
+                {% if pred_label == "Spam" %}
+
+                    <p class="result">
+                        🚨 SPAM DETECTED
+                    </p>
+
+                    <p class="result-description">
+                        This email appears to contain spam-like
+                        or potentially unwanted content.
+                    </p>
+
+                {% else %}
+
+                    <p class="result">
+                        ✅ HAM / SAFE
+                    </p>
+
+                    <p class="result-description">
+                        No strong spam indicators were detected
+                        in this email.
+                    </p>
+
+                {% endif %}
+
+
+                <div class="confidence">
+
+                    <p class="score">
+                        Confidence:
+                        <strong>{{ pred_score }}%</strong>
+                    </p>
+
+                </div>
+
+
+                <!-- Confidence progress bar -->
+
+                <div class="confidence-bar">
+
+                    <div
+                        class="confidence-progress"
+                        style="width: {{ pred_score }}%;"
+                    ></div>
+
+                </div>
+
+            </section>
+
+            {% endif %}
+
+
+
+            <!-- ================= DATASET PREVIEW ================= -->
+
+            <section class="panel small-panel">
+
+                <h2>📋 Dataset Information</h2>
+
+                <p>
+                    {{ detected_info }}
+                </p>
+
+
+                {% if preview %}
+
+                    <div class="preview">
+
+                        {{ preview | safe }}
+
+                    </div>
+
+                {% endif %}
+
+
+                <!-- MODEL DOWNLOAD -->
+
+                <a
+                    class="download-link"
+                    href="{{ url_for('download_model') }}"
+                >
+                    ⬇ Download Trained Model
+                </a>
+
+            </section>
+
+
+
+            <!-- ================= PROJECT INFORMATION ================= -->
+
+            <section class="panel small-panel">
+
+                <h2>🤖 About AI SpamShield</h2>
+
+                <p class="about-text">
+
+                    AI SpamShield is an email classification system
+                    powered by Natural Language Processing and an
+                    LSTM-based deep learning model.
+
+                    The system processes email text, converts it into
+                    numerical sequences using a tokenizer, and predicts
+                    whether the message belongs to the Spam or Ham class.
+
+                </p>
+
+
+                <div class="technology-list">
+
+                    <span>Python</span>
+                    <span>Flask</span>
+                    <span>TensorFlow</span>
+                    <span>Keras</span>
+                    <span>LSTM</span>
+                    <span>Pandas</span>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- ================= FOOTER ================= -->
+
+    <footer class="footer">
+
+        <p>
+            &copy; 2026 <strong>Manas Garai</strong> |
+            <strong>AI SpamShield</strong>
+        </p>
+
+        <p>
+            LSTM-Based Email Spam Detection
+        </p>
+
+    </footer>
+
+
+
+    <!-- ================= JAVASCRIPT ================= -->
+
+    <script>
+
+        const samples = {
+
+            spam:
+                "Congratulations! You've been selected for a FREE prize. Click the link now to claim your reward and submit your personal information immediately.",
+
+            ham:
+                "Hi there, I just wanted to check in and see if you're available for a quick call tomorrow about the project update."
+
+        };
+
+
+        function fillSample(type) {
+
+            const textarea =
+                document.getElementById("email_text");
+
+
+            textarea.value =
+                samples[type] || "";
+
+
+            textarea.focus();
+
+        }
+
+    </script>
+
+
+</body>
+</html>
