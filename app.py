@@ -55,6 +55,20 @@ os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 
 # =========================================================
+# Global Model Variables
+# =========================================================
+# IMPORTANT:
+# Do NOT train/load the model during application startup.
+# Render needs the web server to start quickly and bind to
+# the assigned PORT.
+
+model = None
+tokenizer = None
+text_column = None
+label_column = None
+
+
+# =========================================================
 # File Validation
 # =========================================================
 
@@ -311,6 +325,13 @@ def train_and_save_model(csv_path=CSV_PATH):
         preview,
     ) = load_and_prepare_data(csv_path)
 
+    # Check if both classes exist
+    if y.nunique() < 2:
+
+        raise ValueError(
+            "Dataset must contain both spam and ham examples."
+        )
+
     X_train, X_test, y_train, y_test = train_test_split(
         X,
         y,
@@ -397,54 +418,93 @@ def load_existing_model():
         META_PATH,
     ]
 
-    if all(
+    if not all(
         os.path.exists(file)
         for file in required_files
     ):
 
-        model = keras_load_model(
-            MODEL_PATH
-        )
-
-        tokenizer = load_tokenizer(
-            TOKENIZER_PATH
-        )
-
-        metadata = joblib.load(
-            META_PATH
-        )
-
         return (
-            model,
-            tokenizer,
-            metadata["text_col"],
-            metadata["label_col"],
+            None,
+            None,
+            None,
+            None,
         )
 
-    # Train model if saved files do not exist
-    (
-        model,
-        tokenizer,
-        text_col,
-        label_col,
-        _,
-    ) = train_and_save_model()
+    model = keras_load_model(
+        MODEL_PATH
+    )
+
+    tokenizer = load_tokenizer(
+        TOKENIZER_PATH
+    )
+
+    metadata = joblib.load(
+        META_PATH
+    )
 
     return (
         model,
         tokenizer,
-        text_col,
-        label_col,
+        metadata["text_col"],
+        metadata["label_col"],
     )
 
 
 # =========================================================
-# Load Model at Startup
+# Lazy Model Loader
 # =========================================================
 
-model, tokenizer, text_column, label_column = (
-    load_existing_model()
-)
+def ensure_model_loaded():
+
+    global model
+    global tokenizer
+    global text_column
+    global label_column
+
+    # Already loaded
+    if model is not None and tokenizer is not None:
+        return True
+
+    required_files = [
+        MODEL_PATH,
+        TOKENIZER_PATH,
+        META_PATH,
+    ]
+
+    # Check saved model files
+    if not all(
+        os.path.exists(file)
+        for file in required_files
+    ):
+
+        return False
+
+    try:
+
+        (
+            model,
+            tokenizer,
+            text_column,
+            label_column,
+        ) = load_existing_model()
+
+        return (
+            model is not None
+            and tokenizer is not None
+        )
+
+    except Exception as exc:
+
+        print(
+            f"Model loading error: {exc}"
+        )
+
+        model = None
+        tokenizer = None
+        text_column = None
+        label_column = None
+
+        return False
 
 
 # =========================================================
@@ -455,12 +515,19 @@ def create_preview(csv_path):
 
     try:
 
+        if not os.path.exists(csv_path):
+
+            return (
+                None,
+                None,
+                None,
+            )
+
         df = pd.read_csv(
             csv_path,
             encoding="latin-1"
         )
 
-        # Correct column detection
         text_col, label_col = detect_columns(df)
 
         preview_df = df[
@@ -478,7 +545,11 @@ def create_preview(csv_path):
             label_col,
         )
 
-    except Exception:
+    except Exception as exc:
+
+        print(
+            f"Preview error: {exc}"
+        )
 
         return (
             None,
@@ -529,6 +600,18 @@ def index():
 )
 def predict():
 
+    # Load model only when prediction is requested
+    if not ensure_model_loaded():
+
+        flash(
+            "❌ Trained model is not available. "
+            "Please upload a CSV dataset first to train the model."
+        )
+
+        return redirect(
+            url_for("index")
+        )
+
     email_text = request.form.get(
         "email_text",
         ""
@@ -544,77 +627,89 @@ def predict():
             url_for("index")
         )
 
-    # Clean input text
-    cleaned_text = clean_text(
-        email_text
-    )
+    try:
 
-    # Convert text to sequence
-    sequence = tokenizer.texts_to_sequences(
-        [cleaned_text]
-    )
-
-    # Pad sequence
-    padded = pad_sequences(
-        sequence,
-        maxlen=MAX_LEN
-    )
-
-    # Get spam probability
-    spam_probability = float(
-        model.predict(
-            padded,
-            verbose=0
-        )[0][0]
-    )
-
-    # Determine prediction and correct confidence
-    if spam_probability >= 0.5:
-
-        prediction = "Spam"
-
-        confidence = (
-            spam_probability * 100
+        # Clean input text
+        cleaned_text = clean_text(
+            email_text
         )
 
-        pred_message = (
-            "This email appears to contain "
-            "spam-like or potentially unwanted content."
+        # Convert text to sequence
+        sequence = tokenizer.texts_to_sequences(
+            [cleaned_text]
         )
 
-    else:
-
-        prediction = "Ham"
-
-        confidence = (
-            (1 - spam_probability) * 100
+        # Pad sequence
+        padded = pad_sequences(
+            sequence,
+            maxlen=MAX_LEN
         )
 
-        pred_message = (
-            "No strong spam indicators "
-            "were detected in this email."
+        # Get spam probability
+        spam_probability = float(
+            model.predict(
+                padded,
+                verbose=0
+            )[0][0]
         )
 
-    return render_template(
-        "index.html",
+        # Determine prediction
+        if spam_probability >= 0.5:
 
-        prediction=True,
+            prediction = "Spam"
 
-        pred_label=prediction,
+            confidence = (
+                spam_probability * 100
+            )
 
-        pred_message=pred_message,
+            pred_message = (
+                "This email appears to contain "
+                "spam-like or potentially unwanted content."
+            )
 
-        pred_score=round(
-            confidence,
-            2
-        ),
+        else:
 
-        email_text=email_text,
+            prediction = "Ham"
 
-        detected_info="",
+            confidence = (
+                (1 - spam_probability) * 100
+            )
 
-        preview=None,
-    )
+            pred_message = (
+                "No strong spam indicators "
+                "were detected in this email."
+            )
+
+        return render_template(
+            "index.html",
+
+            prediction=True,
+
+            pred_label=prediction,
+
+            pred_message=pred_message,
+
+            pred_score=round(
+                confidence,
+                2
+            ),
+
+            email_text=email_text,
+
+            detected_info="",
+
+            preview=None,
+        )
+
+    except Exception as exc:
+
+        flash(
+            f"❌ Prediction error: {exc}"
+        )
+
+        return redirect(
+            url_for("index")
+        )
 
 
 # =========================================================
@@ -671,9 +766,9 @@ def upload_dataset():
         filename
     )
 
-    file.save(filepath)
-
     try:
+
+        file.save(filepath)
 
         global model
         global tokenizer
@@ -734,18 +829,36 @@ def download_model():
 
 
 # =========================================================
+# Health Check
+# =========================================================
+
+@app.route(
+    "/health",
+    methods=["GET"]
+)
+def health():
+
+    return {
+        "status": "ok",
+        "service": "AI-SpamShield"
+    }, 200
+
+
+# =========================================================
 # Run Flask Application
 # =========================================================
 
 if __name__ == "__main__":
 
+    port = int(
+        os.environ.get(
+            "PORT",
+            5002
+        )
+    )
+
     app.run(
         host="0.0.0.0",
-        port=int(
-            os.environ.get(
-                "PORT",
-                5002
-            )
-        ),
-        debug=True,
+        port=port,
+        debug=False,
     )
